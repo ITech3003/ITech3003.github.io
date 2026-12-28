@@ -68,7 +68,12 @@
     .reaction h2 { margin-top: 2.5rem; }
     .board li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 5rem 5.5rem; gap: .75rem; align-items: baseline; margin: 0 -.75rem; padding: .625rem .75rem; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
     .board .pos, .board .date { color: var(--muted); }
-    .board .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .board .who { display: flex; align-items: baseline; min-width: 0; white-space: nowrap; }
+    .board .name { overflow: hidden; text-overflow: ellipsis; }
+    .del { margin-left: .625rem; font-size: .75rem; font-weight: 400; color: var(--muted); text-decoration: underline; text-underline-offset: .2em; }
+    .del:hover { color: var(--fg); }
+    .board li:first-child .del:hover { color: #000; }
+    .board li:first-child .del:focus-visible { outline-color: #000; }
     .board .ms, .board .date { text-align: right; }
     .board .date { font-size: .8125rem; }
     .board li.me { box-shadow: inset 2px 0 var(--fg); }
