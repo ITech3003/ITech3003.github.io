@@ -8,16 +8,19 @@ create table if not exists public.reaction_scores (
   created_at  timestamptz not null default now()
 );
 
+-- Secret token, known only to the browser that published the result.
+alter table public.reaction_scores add column if not exists delete_token uuid;
+
 create index if not exists reaction_scores_rank_idx
   on public.reaction_scores (reaction_ms, created_at, id);
 create index if not exists reaction_scores_time_idx
   on public.reaction_scores (created_at);
 
--- Privileges: visitors may read, and insert ONLY username + time.
--- id and created_at are always set by the database. No update, no delete.
+-- Privileges: visitors may read everything except delete_token.
+-- id and created_at are always set by the database. No update, no direct delete.
 revoke all on public.reaction_scores from anon, authenticated;
-grant select on public.reaction_scores to anon, authenticated;
-grant insert (username, reaction_ms) on public.reaction_scores to anon, authenticated;
+grant select (id, username, reaction_ms, created_at) on public.reaction_scores to anon, authenticated;
+grant insert (username, reaction_ms, delete_token) on public.reaction_scores to anon, authenticated;
 
 -- Row Level Security
 alter table public.reaction_scores enable row level security;
@@ -61,3 +64,21 @@ drop trigger if exists reaction_scores_rate_limit on public.reaction_scores;
 create trigger reaction_scores_rate_limit
   before insert on public.reaction_scores
   for each row execute function public.reaction_scores_rate_limit();
+
+-- Delete a result: only works with the token of whoever published it.
+create or replace function public.delete_reaction_score(p_id uuid, p_token uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.reaction_scores where id = p_id and delete_token = p_token;
+  return found;
+end;
+$$;
+
+revoke execute on function public.delete_reaction_score(uuid, uuid) from public;
+grant execute on function public.delete_reaction_score(uuid, uuid) to anon, authenticated;
+
+notify pgrst, 'reload schema';
